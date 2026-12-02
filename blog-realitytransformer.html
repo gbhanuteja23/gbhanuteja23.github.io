@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+
+  <title>Building RealityTransformer: Custom C++20 Path-Traced Engine &amp; RL World Model | G Bhanuteja</title>
+  <meta content="Engineering deep-dive by G Bhanuteja on building RealityTransformer — a decoupled C++20 / OpenGL 4.6 compute path-tracing engine and end-to-end PyTorch RL World Model pipeline achieving 57,000+ env-steps/sec and 97.5% sim-to-sim drift reduction on a single RTX 5060 laptop." name="description">
+  <meta content="RealityTransformer, C++20, OpenGL 4.6, Compute Path Tracing, Jolt Physics, nanobind, PyTorch, World Model, Reinforcement Learning, MPPI, ONNX Runtime, NVIDIA Omniverse, MuJoCo, Antigravity, Gemini 4 Neon, G Bhanuteja" name="keywords">
+  <meta name="author" content="G Bhanuteja">
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://gbhanuteja23.github.io/blog-realitytransformer.html">
+  <meta property="og:title" content="Building RealityTransformer: Custom C++20 Path-Traced Engine &amp; RL World Model">
+  <meta property="og:description" content="Why I ditched heavy dual game engines to build a decoupled C++20 Jolt Physics + nanobind + PyTorch World Model + OpenGL 4.6 Compute Path Tracer on a single RTX 5060 laptop.">
+  <meta property="og:image" content="assets/img/blogs/realitytransformer/realitytransformer_studio_live.jpg">
+
+  <!-- Favicons -->
+  <link href="assets/img/favicon.png" rel="icon">
+  <link href="assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+
+  <!-- Google Fonts: Outfit & Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="assets/vendor/aos/aos.css" rel="stylesheet">
+
+  <!-- Portfolio Main Custom CSS File -->
+  <link href="assets/css/style.css" rel="stylesheet">
+</head>
+
+<body>
+
+  <!-- Reading Progress Bar -->
+  <div class="reading-progress-bar" id="readingProgressBar"></div>
+
+  <!-- ======= Floating Modern Header & Navigation ======= -->
+  <header id="header">
+    <div class="nav-container">
+      <a href="index.html" class="nav-brand">
+        <span class="brand-badge">GB</span>
+        <span>G Bhanuteja</span>
+      </a>
+
+      <button type="button" class="mobile-nav-toggle d-lg-none" aria-label="Toggle navigation">
+        <i class="bx bx-menu"></i>
+      </button>
+
+      <ul class="nav-menu">
+        <li><a href="index.html#hero"><i class="bx bx-home-alt"></i> <span>Home</span></a></li>
+        <li><a href="index.html#hackathon"><i class="bx bx-trophy text-warning"></i> <span class="nav-badge-hackathon">NVIDIA Hackathon</span></a></li>
+        <li><a href="index.html#experience"><i class="bx bx-briefcase"></i> <span>Experience</span></a></li>
+        <li><a href="index.html#portfolio"><i class="bx bx-grid-alt"></i> <span>Projects</span></a></li>
+        <li class="active"><a href="index.html#blogs"><i class="bx bx-book-open"></i> <span>Blogs</span></a></li>
+        <li><a href="index.html#contact"><i class="bx bx-envelope"></i> <span>Contact</span></a></li>
+      </ul>
+
+      <a href="https://github.com/gbhanuteja23/RealityTransformer/tree/main" target="_blank" rel="noopener noreferrer" class="nav-cta" style="background: var(--accent-nvidia); box-shadow: 0 0 15px var(--accent-nvidia-glow);">
+        <i class="bx bxl-github"></i> <span>GitHub Repo</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" style="padding-top: 7.25rem; padding-bottom: 5rem;">
+    <div class="container">
+
+      <!-- Top Back Navigation -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <a href="index.html#blogs" class="btn-modern btn-outline-glass" style="padding: 0.45rem 1.05rem; font-size: 0.85rem;">
+          <i class="bx bx-left-arrow-alt"></i> Back to Blogs
+        </a>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="https://github.com/gbhanuteja23/RealityTransformer/tree/main" target="_blank" rel="noopener noreferrer" class="btn-modern btn-primary-nvidia" style="padding: 0.45rem 1.1rem; font-size: 0.85rem;">
+            <i class="bx bxl-github"></i> View RealityTransformer on GitHub
+          </a>
+        </div>
+      </div>
+
+      <!-- ======= Article Hero Header ======= -->
+      <article>
+        <div class="hackathon-spotlight-card" style="border-color: rgba(56, 189, 248, 0.35); margin-bottom: 2rem;" data-aos="fade-up">
+
+          <div class="spotlight-badge-row">
+            <span class="spotlight-pill" style="background: rgba(56, 189, 248, 0.14); border: 1px solid var(--accent-cyan); color: var(--accent-cyan);">
+              <i class="bx bx-book-open"></i> Technical Deep-Dive
+            </span>
+            <span class="spotlight-pill pill-finalist">
+              <i class="bx bx-chip"></i> C++20 &bull; OpenGL 4.6 &bull; PyTorch World Models
+            </span>
+            <span class="spotlight-pill pill-location">
+              <i class="bx bx-calendar"></i> December 2026 &nbsp;|&nbsp; 14 min read
+            </span>
+          </div>
+
+          <h1 class="spotlight-title" style="font-size: clamp(1.95rem, 4vw, 3.15rem); margin-bottom: 1.15rem;">
+            Building RealityTransformer: Why I Engineered a Custom C++20 Path-Traced Engine for RL World Models on a Single Laptop
+          </h1>
+
+          <p class="spotlight-lead" style="margin-bottom: 1.75rem;">
+            Instead of juggling heavy dual game engines (Unity + Unreal Engine 5) on an 8 GB VRAM laptop, I decoupled headless physics simulation, probabilistic World Model training, and compute path-traced visualization from scratch — hitting <strong>57,000+ env-steps/sec</strong> on CPU, training in <strong>&lt;300 MiB VRAM</strong>, cutting 25-step sim-to-sim rollout drift by <strong>97.5%</strong>, and rendering a live uncertainty-aware World Model &ldquo;ghost&rdquo; at <strong>&lt;1 ms CPU ONNX inference</strong>.
+          </p>
+
+          <!-- Author & Hardware Strip -->
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; padding-top:1.25rem; border-top:1px solid var(--border-subtle);">
+            <div style="display:flex; align-items:center; gap:0.85rem;">
+              <img src="assets/img/bhanuteja-ey-portrait.jpg" alt="G Bhanuteja" style="width:46px; height:46px; border-radius:50%; object-fit:cover; border:2px solid var(--accent-nvidia);">
+              <div>
+                <div style="font-weight:700; color:var(--text-main); font-size:0.95rem;">G Bhanuteja</div>
+                <div style="font-size:0.8rem; color:var(--text-muted);">
+                  Senior Software Engineer &bull; Built with
+                  <a href="https://www.linkedin.com/company/google/" target="_blank" rel="noopener noreferrer">Google</a> /
+                  <a href="https://www.linkedin.com/company/googledeepmind/" target="_blank" rel="noopener noreferrer">Google DeepMind</a>
+                  <strong>Antigravity</strong> &amp; <strong>Gemini 4 Neon</strong>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+              <span class="tech-tag-pill"><a href="https://www.linkedin.com/company/amd/" target="_blank" rel="noopener noreferrer" style="color:inherit;">AMD Ryzen 9 8940HX</a></span>
+              <span class="tech-tag-pill"><a href="https://www.linkedin.com/company/nvidia/" target="_blank" rel="noopener noreferrer" style="color:inherit;">NVIDIA RTX 5060 8GB</a></span>
+              <span class="tech-tag-pill"><a href="https://www.linkedin.com/company/pytorch/" target="_blank" rel="noopener noreferrer" style="color:inherit;">PyTorch CUDA 12.8</a></span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ======= Hero Studio Screenshot (Clickable Lightbox) ======= -->
+        <figure class="blog-figure" data-aos="fade-up" data-aos-delay="100">
+          <div class="gallery-item" style="aspect-ratio:auto; border:none; border-radius:0;"
+               data-full-img="assets/img/blogs/realitytransformer/realitytransformer_studio_live.jpg"
+               data-caption-title="RealityTransformer Studio — Live Jolt High-Fidelity + C++ ONNX Ghost World Model"
+               data-caption-sub="Step 119 (t = 1.98 s): Rover–block collision near the steel ramp spikes ensemble epistemic disagreement (Epistemic Std = 0.38), tinting the holographic Ghost World Model magenta at 0.79 ms CPU inference and 58.5 FPS.">
+            <img src="assets/img/blogs/realitytransformer/realitytransformer_studio_live.jpg" alt="RealityTransformer Studio running live Jolt High-Fidelity physics with C++ ONNX Ghost World Model">
+            <div class="gallery-zoom-icon" style="opacity:0.9; transform:scale(1);"><i class="bx bx-expand"></i></div>
+          </div>
+          <figcaption>
+            <strong>RealityTransformer Studio (Interactive Dear ImGui Docking + OpenGL 4.6):</strong> Running <strong>Live Jolt High-Fidelity (Stage 2)</strong> physics alongside the standalone <strong>C++20 ONNX Runtime World Model</strong> (<code>0.79 ms</code> CPU, <code>58.5 FPS</code>). During the rover&ndash;block collision near the steel ramp (<code>Step 119</code>, <code>t = 1.98 s</code>), ensemble disagreement spikes (<code>Epistemic Std = 0.38</code>), automatically shifting the translucent World Model ghost overlay to <strong>magenta</strong> while exposing live drift metrics, material sliders, path-tracer controls, and telemetry. <em>(Click any figure to inspect full resolution.)</em>
+          </figcaption>
+        </figure>
+
+        <!-- ======= At-a-Glance Metrics Strip ======= -->
+        <div class="blog-metrics-grid" data-aos="fade-up" data-aos-delay="150">
+          <div class="blog-metric-card">
+            <div class="blog-metric-value" style="color:var(--accent-cyan);">57,136/s</div>
+            <div class="blog-metric-label">Headless Jolt env-steps/sec across 16 Ryzen CPU threads (0 graphics symbols)</div>
+          </div>
+          <div class="blog-metric-card">
+            <div class="blog-metric-value" style="color:var(--accent-nvidia);">285.9 MiB</div>
+            <div class="blog-metric-label">Peak RTX 5060 VRAM during World Model + SAC training (3.5% of 8 GB budget)</div>
+          </div>
+          <div class="blog-metric-card">
+            <div class="blog-metric-value" style="color:var(--accent-ey);">-97.5%</div>
+            <div class="blog-metric-label">Stage 2 Hi-Fi 25-step drift reduction (<code>0.6542 m &rarr; 0.0165 m</code>; <code>-99.3%</code> at 40 steps)</div>
+          </div>
+          <div class="blog-metric-card">
+            <div class="blog-metric-value" style="color:var(--accent-indigo);">0.194 ms</div>
+            <div class="blog-metric-label">C++20 ONNX Runtime CPU inference/step (<code>6.68e-06</code> parity diff, <code>0 MiB</code> VRAM)</div>
+          </div>
+        </div>
+
+        <!-- ======= Two-Column Body: Sticky TOC + Editorial Deep-Dive ======= -->
+        <div class="blog-article-layout">
+
+          <!-- Sticky Table of Contents Sidebar -->
+          <aside class="blog-toc-sidebar">
+            <div class="blog-toc-title">
+              <i class="bx bx-list-ul"></i> Table of Contents
+            </div>
+            <ul class="blog-toc-list" id="blogTocList">
+              <li><a href="#sec-origin" class="active">1. The Original Plan: Unity &rarr; UE5</a></li>
+              <li><a href="#sec-why-custom">2. Why Not Dual Engines or Pure C++?</a></li>
+              <li><a href="#sec-architecture">3. The Decoupled Hybrid Architecture</a></li>
+              <li><a href="#sec-sim-core">4. Headless C++20 Jolt Physics Core</a></li>
+              <li><a href="#sec-nanobind-wm">5. nanobind, 6D Rotations &amp; Residual WM</a></li>
+              <li><a href="#sec-renderer">6. OpenGL 4.6 Path Tracer &amp; ONNX Ghost</a></li>
+              <li><a href="#sec-benchmarks">7. Benchmarks &amp; Verification Matrix</a></li>
+              <li><a href="#sec-antigravity">8. Built with Antigravity &amp; Gemini 4 Neon</a></li>
+              <li><a href="#sec-roadmap">9. Future Roadmap: Omniverse &amp; MuJoCo</a></li>
+            </ul>
+
+            <div style="margin-top:1.35rem; padding-top:1.1rem; border-top:1px solid var(--border-subtle);">
+              <div style="font-size:0.76rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.6rem; font-weight:700;">
+                Source &amp; Status
+              </div>
+              <p style="font-size:0.82rem; color:var(--text-dim); line-height:1.5; margin-bottom:0.85rem;">
+                Built &amp; iterated locally &mdash; actively cooking more features before full open-source release.
+              </p>
+              <a href="https://github.com/gbhanuteja23/RealityTransformer/tree/main" target="_blank" rel="noopener noreferrer" class="btn-modern btn-outline-glass w-100" style="padding:0.45rem 0.85rem; font-size:0.82rem;">
+                <i class="bx bxl-github"></i> View Repository
+              </a>
+            </div>
+          </aside>
+
+          <!-- Main Blog Content Column -->
+          <div>
+
+            <!-- SECTION 1 -->
+            <section id="sec-origin" class="blog-prose-section" data-aos="fade-up">
+              <h2><i class="bx bx-compass" style="color:var(--accent-cyan);"></i> 1. The Original Plan: Unity ML-Agents &rarr; PyTorch &rarr; Unreal Engine 5</h2>
+              <p>
+                Every ambitious engineering project starts with a blueprint &mdash; and sometimes the best architectural decision is realizing when the blueprint itself has hidden friction.
+              </p>
+              <p>
+                My original goal was straightforward on paper: train a custom <strong>Reinforcement Learning World Model</strong> inside <strong>Unity ML-Agents</strong>, then transfer and fine-tune that learned dynamics model inside <strong>Unreal Engine 5</strong> using high-fidelity physics environments. Everything had to run on a single laptop workstation: an <strong>ASUS ROG Strix G16</strong> equipped with an <a href="https://www.linkedin.com/company/amd/" target="_blank" rel="noopener noreferrer">AMD</a> <strong>Ryzen 9 8940HX</strong> (32 logical cores), an <a href="https://www.linkedin.com/company/nvidia/" target="_blank" rel="noopener noreferrer">NVIDIA</a> <strong>RTX 5060 Laptop GPU</strong> (8 GB GDDR6 VRAM, Tensor Cores), and <strong>16 GB DDR5-5600 RAM</strong>.
+              </p>
+              <p>
+                Before writing a single line of glue code, I mapped out the full cross-engine specification in an architectural blueprint. That analysis surfaced <strong>three hard engineering constraints</strong> in the Unity &rarr; PyTorch &rarr; UE5 workflow:
+              </p>
+              <ol>
+                <li>
+                  <strong>RL Policies Are Not World Models:</strong> Unity ML-Agents natively trains policy networks mapping observations directly to actions (<code>s_t &rarr; a_t</code>). A true <em>World Model</em> learns environment dynamics &mdash; predicting the next state and scalar reward given the current state and action: <code>(s_t, a_t) &rarr; (s&#770;_{t+1}, r&#770;_t)</code>. That meant Unity would only act as a trajectory logger feeding a separate PyTorch dynamics model, exported to ONNX and loaded into UE5 via Epic&rsquo;s Neural Network Engine (NNE).
+                </li>
+                <li>
+                  <strong>Unreal Engine 5 Deprecated PhysX for Chaos:</strong> Stage-2 refinement inside standard UE5 targets Epic&rsquo;s proprietary Chaos Physics rather than NVIDIA PhysX, while introducing constant coordinate-system translation friction between Unity&rsquo;s Left-Handed Y-up meters and UE5&rsquo;s Left-Handed Z-up centimeters.
+                </li>
+                <li>
+                  <strong>The 8 GB VRAM &amp; Dual-Editor Ceiling:</strong> Running the Unity Editor, Unreal Editor, and a PyTorch CUDA training loop concurrently on an 8 GB VRAM / 16 GB RAM laptop immediately triggers VRAM exhaustion and system swap paging. Even running them sequentially introduces heavy IPC serialization overhead, slow Unreal Build Tool (UBT) C++ compile cycles, and huge agentic context overhead (25M&ndash;45M+ tokens).
+                </li>
+              </ol>
+
+              <div class="blog-callout callout-ey">
+                <div class="blog-callout-title"><i class="bx bx-bulb"></i> The Turning Point</div>
+                <p style="margin-bottom:0; font-size:0.95rem;">
+                  Why pay the RAM, VRAM, coordinate-conversion, and compile-time tax of <strong>two</strong> commercial game engines just to step rigid bodies, train a compact PyTorch World Model, and inspect multi-step rollout drift visually? I already had a custom C++/OpenGL 4.6 rendering foundation &mdash; <strong>RealityTransformer</strong> &mdash; where I controlled every byte of memory, every physics substep, and every shader dispatch.
+                </p>
+              </div>
+            </section>
+
+            <!-- SECTION 2 -->
+            <section id="sec-why-custom" class="blog-prose-section" data-aos="fade-up">
+              <h2><i class="bx bx-git-compare" style="color:var(--accent-nvidia);"></i> 2. Why Not Pure C++ LibTorch + Path Tracing Either?</h2>
+              <p>
+                Once I pivoted to building on my own C++20 / OpenGL 4.6 engine, an obvious second question emerged: <em>Should I drop Python completely and train the RL policy and World Model directly inside C++ using LibTorch and the path tracer?</em>
+              </p>
+              <p>
+                Analyzing the math and hardware bottlenecks showed why a <strong>&ldquo;Path Tracer + LibTorch C++ First&rdquo;</strong> pipeline is actually <em>worse</em> than the dual-engine approach:
+              </p>
+              <ul>
+                <li><strong>Path-Tracing Throughput Bottleneck:</strong> Deep RL needs millions of environment transitions. Monte Carlo path tracing requires multi-sample accumulation and denoising, capping stepping rates to roughly <strong>10&ndash;60 steps/sec</strong> on an 8 GB RTX 5060 while injecting stochastic visual variance into policy gradients.</li>
+                <li><strong>VRAM &amp; CUDA-OpenGL Interop Contention:</strong> Compute-shader BVH trees, G-buffers, and accumulation textures compete directly with PyTorch weights and optimizer states for the same 8 GB VRAM pool, requiring fragile custom CUDA-OpenGL interop bindings (<code>cudaGraphicsGLRegisterImage</code>).</li>
+                <li><strong>C++ RL Boilerplate Tax:</strong> Re-implementing SAC/PPO, replay buffers, multi-step autoregressive rollout losses, and ONNX parity tooling in C++ LibTorch introduces heavy Windows MSVC/CMake ABI friction and balloons development cost to 35M&ndash;60M+ tokens.</li>
+              </ul>
+
+              <h3>3-Way Pipeline Efficiency Comparison (RTX 5060 8 GB)</h3>
+              <div class="blog-table-wrap">
+                <table class="blog-table">
+                  <thead>
+                    <tr>
+                      <th>Pipeline Architecture</th>
+                      <th>Est. Iteration Cost</th>
+                      <th>Training Speed</th>
+                      <th>Primary Bottleneck</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Option 1:</strong> Unity ML-Agents &rarr; PyTorch &rarr; UE5 Chaos</td>
+                      <td>25M &ndash; 45M tokens</td>
+                      <td>Medium (IPC &amp; editor overhead)</td>
+                      <td>Cross-engine axis sync &amp; UE5 C++ NNE builds</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Option 2:</strong> RealityTransformer + Path Tracer + LibTorch C++</td>
+                      <td>35M &ndash; 60M+ tokens</td>
+                      <td>Very Low (10&ndash;60 steps/sec)</td>
+                      <td>Path-tracer render cost, C++ RL boilerplate &amp; CUDA linking</td>
+                    </tr>
+                    <tr class="row-highlight">
+                      <td><strong>Option 3 (Chosen): RealityTransformer Decoupled Hybrid</strong><br><span style="font-size:0.8rem; color:var(--accent-nvidia);">Headless C++20 Jolt + Zero-Copy nanobind + PyTorch CUDA + C++ ONNX Studio</span></td>
+                      <td><strong>12M &ndash; 22M tokens</strong></td>
+                      <td><strong>57,000+ steps/sec</strong></td>
+                      <td>One-time physics backend &amp; Python binding setup</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                The winning insight was simple: <strong>decouple simulation, learning, and rendering along clean ABI boundaries</strong>. Let C++20 handle deterministic multi-threaded physics and real-time OpenGL 4.6 visualization, let Python + <a href="https://www.linkedin.com/company/pytorch/" target="_blank" rel="noopener noreferrer">PyTorch</a> own rapid RL/World Model experimentation, and connect them with zero-copy memory views and frozen ONNX weights.
+              </p>
+            </section>
+
+            <!-- SECTION 3 -->
+            <section id="sec-architecture" class="blog-prose-section" data-aos="fade-up">
+              <h2><i class="bx bx-layer" style="color:var(--accent-indigo);"></i> 3. The Winning Architecture: Decoupled Hybrid RealityTransformer</h2>
+              <p>
+                RealityTransformer v1.0 cleanly separates its CMake targets into three independent layers so that training runs completely headless at tens of thousands of steps per second, while the OpenGL 4.6 studio runs live C++ ONNX inference with zero Python runtime or GPU VRAM contention:
+              </p>
+
+              <!-- Visual 3-Tier Architecture Flow -->
+              <div class="arch-flow-stack">
+                <div class="arch-flow-tier tier-sim">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.4rem;">
+                    <strong style="color:var(--accent-cyan); font-size:1.05rem;">Layer 1 &mdash; Headless C++20 Simulation Core (<code>cpp/rt_sim_core</code>)</strong>
+                    <span class="tech-tag-pill">Zero OpenGL / GLFW / ImGui</span>
+                  </div>
+                  <p style="font-size:0.9rem; margin-bottom:0;">
+                    Pluggable <code>IPhysicsBackend</code> backed by <strong>Jolt Physics v5.2.0</strong> (deterministic, single-threaded job system per env), dual physics regimes (<code>Nominal</code> vs. <code>HighFidelity</code>), <code>CartPole3D</code> &amp; <code>RoverPusher3D</code> tasks, <code>VecEnvRunner</code> scaling across 16&ndash;32 Ryzen threads (<strong>57,136 steps/sec</strong>), and a POD <code>SceneSnapshot</code> contract.
+                  </p>
+                </div>
+
+                <div class="arch-flow-arrow">
+                  <i class="bx bx-down-arrow-alt" style="font-size:1.25rem;"></i>
+                  <span>nanobind Zero-Copy Bridge (<code>cpp/rt_py &rarr; _rt_core</code>, <code>nb::ndarray</code> Stable ABI, Gymnasium <code>RTVectorEnv</code>)</span>
+                </div>
+
+                <div class="arch-flow-tier tier-train">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.4rem;">
+                    <strong style="color:var(--accent-nvidia); font-size:1.05rem;">Layer 2 &mdash; Python RL &amp; Probabilistic World Model Pipeline (<code>python/rt_wm</code>)</strong>
+                    <span class="tech-tag-pill">PyTorch CUDA 12.8 &bull; 285.9 MiB Peak VRAM</span>
+                  </div>
+                  <p style="font-size:0.9rem; margin-bottom:0;">
+                    Soft Actor-Critic (SAC) baseline &amp; diverse trajectory collector &bull; <strong>K=5 Vectorized Probabilistic Dynamics Ensemble</strong> (continuous 6D rotations, Gaussian NLL + multi-step rollout consistency loss) &bull; <strong>GPU-batched MPPI planner</strong> (512 imagined rollouts) &bull; <strong>Stage 2 Residual Physics Adapter</strong> (<code>f_hifi = f_base_frozen + f_res</code>) &bull; Opset-17 deterministic ONNX export &amp; parity fixtures.
+                  </p>
+                </div>
+
+                <div class="arch-flow-arrow" style="color:var(--accent-indigo);">
+                  <i class="bx bx-down-arrow-alt" style="font-size:1.25rem;"></i>
+                  <span>Frozen <code>.onnx</code> Weights (Opset-17, Verified <code>6.68e-06</code> Numerical Parity)</span>
+                </div>
+
+                <div class="arch-flow-tier tier-render">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.4rem;">
+                    <strong style="color:var(--accent-indigo); font-size:1.05rem;">Layer 3 &mdash; C++20 ONNX Runtime &amp; OpenGL 4.6 Compute Path-Traced Studio (<code>rt_inference</code> + <code>rt_renderer</code>)</strong>
+                    <span class="tech-tag-pill">0.194 ms CPU Inference &bull; 0 MiB VRAM Overhead</span>
+                  </div>
+                  <p style="font-size:0.9rem; margin-bottom:0;">
+                    <code>OnnxWorldModelRunner</code> (Microsoft ONNX Runtime C++ CPU EP) &bull; OpenGL 4.6 DSA RHI &bull; SAH BVH Compute Path Tracer (GGX VNDF + Fresnel + NEE + MIS + Edge-Stopping A-Trous Denoiser) &bull; Cook-Torrance Raster PBR Preview &bull; Dear ImGui Docking Studio rendering live Jolt rigid bodies alongside an uncertainty-tinted holographic Ghost World Model.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <!-- SECTION 4 -->
+            <section id="sec-sim-core" class="blog-prose-section" data-aos="fade-up">
+              <h2><i class="bx bx-cube-alt" style="color:var(--accent-cyan);"></i> 4. Headless C++20 Simulation Core (<code>cpp/rt_sim_core</code>)</h2>
+              <p>
+                The first rule of the architecture was <strong>strict symbol isolation</strong>: <code>librt_sim_core.a</code> is compiled as a standalone CMake target with <strong>zero OpenGL, GLFW, or Dear ImGui dependencies</strong>. We even enforce this in CI using <code>nm</code> symbol inspection to guarantee <code>0</code> graphics symbols leak into the simulation core.
+              </p>
+              <h3>Deterministic Multi-Core Scaling with Jolt Physics v5.2.0</h3>
+              <p>
+                Behind a clean <code>IPhysicsBackend</code> interface sits <strong>Jolt Physics v5.2.0</strong> compiled with <code>CROSS_PLATFORM_DETERMINISTIC=ON</code>. Instead of letting a single environment contend over an internal thread pool, each parallel environment inside <code>VecEnvRunner</code> owns a <code>JobSystemSingleThreaded</code> instance. That unlocks near-linear parallel throughput across the Ryzen 9&rsquo;s logical cores while preserving bit-exact determinism across runs:
+              </p>
+              <ul>
+                <li><strong><code>CartPole3D</code></strong> (10-D state, 1-D continuous force): <strong>50,397 env-steps/sec</strong> across 32 parallel environments on 16 threads.</li>
+                <li><strong><code>RoverPusher3D</code></strong> (30-D raw / 34-D 6D-rotation state, 2-D throttle + steering torque, anisotropic lateral tire grip, steel ramp, arena walls, movable target block, and goal zone): <strong>57,136 env-steps/sec</strong> across 32 parallel environments on 16 threads.</li>
+              </ul>
+              <h3>Dual Physics Regimes for Sim-to-Sim Transfer</h3>
+              <p>
+                To test true <strong>sim-to-sim physics transfer</strong> without needing a second bloated game engine, <code>rt_sim_core</code> supports two cleanly parameterized physics regimes using canonical <strong>Right-Handed Y-up SI units</strong> (<code>m</code>, <code>rad</code>, <code>kg</code>, <code>s</code>) and positive-hemisphere quaternions (<code>w &ge; 0</code>):
+              </p>
+              <ul>
+                <li><strong>Stage 1 &mdash; <code>Nominal</code> Regime:</strong> Fast 1 collision substep, uniform Coulomb friction, zero aerodynamic drag. Ideal for bulk base World Model pretraining.</li>
+                <li><strong>Stage 2 &mdash; <code>HighFidelity</code> Regime:</strong> 4 collision substeps, 12 velocity / 4 position solver iterations, quadratic aerodynamic drag, velocity-dependent tire traction dropoff, 2&deg; terrain tilt, softer restitution, plus optional seeded per-episode domain randomization (mass, friction, and center-of-mass offset).</li>
+              </ul>
+            </section>
+
+            <!-- SECTION 5 -->
+            <section id="sec-nanobind-wm" class="blog-prose-section" data-aos="fade-up">
+              <h2><i class="bx bx-brain" style="color:var(--accent-nvidia);"></i> 5. Zero-Copy nanobind, 6D Rotations &amp; Stage 2 Residual Adaptation</h2>
+
+              <h3>Zero-Copy C++ &rarr; Python Bridge via <code>nanobind</code></h3>
+              <p>
+                Rather than serializing observations over sockets or protobufs (which throttles external engine integrations), <code>cpp/rt_py</code> compiles a compact <strong>nanobind Stable ABI</strong> extension module (<code>_rt_core</code>). It exposes direct zero-copy NumPy buffer views (<code>obs_view</code>, <code>terminal_obs_view</code>, <code>reward_view</code>, <code>terminated_view</code>, <code>truncated_view</code>, and <code>capture_snapshot</code>) wrapped inside a standard <code>gymnasium</code>-compatible <code>RTVectorEnv</code>.
+              </p>
+
+              <h3>Why Continuous 6D Rotations Matter for World Models</h3>
+              <p>
+                One subtle failure mode in 3D neural physics models is predicting raw quaternions. Because quaternions live on a double-cover manifold (<code>q &equiv; &minus;q</code>), tiny sign flips during multi-step autoregressive rollouts create huge artificial MSE spikes and destabilize training. RealityTransformer maps rigid-body orientations into a <strong>continuous 6D rotation representation</strong> (first two columns of the rotation matrix, expanding <code>RoverPusher3D</code> from 30-D raw state to 34-D model state) with differentiable Gram-Schmidt orthonormal projection back onto <code>SO(3)</code>.
+              </p>
+
+              <h3>Probabilistic Dynamics Ensemble &amp; GPU-Batched MPPI</h3>
+              <p>
+                In <code>python/rt_wm</code>, a Soft Actor-Critic (<code>SAC</code>) agent collects diverse exploration, medium, and expert trajectories. We then train a <strong>vectorized <code>K = 5</code> probabilistic dynamics ensemble</strong> (custom batched <code>bmm</code> <code>EnsembleLinear</code> layers) predicting <code>(&Delta;s, log &sigma;&sup2;, r, done)</code> using Gaussian Negative Log-Likelihood combined with an autoregressive multi-step rollout consistency curriculum.
+              </p>
+              <p>
+                For control, our <strong>GPU-batched MPPI planner</strong> (<code>mppi.py</code>) simulates <strong>512 candidate action trajectories</strong> in parallel across all 5 ensemble members on the RTX 5060, optimizing uncertainty-penalized imagined returns. On <code>CartPole3D</code>, World-Model MPPI achieves a return of <strong>234.9</strong> compared to the SAC baseline&rsquo;s <strong>164.5</strong> &mdash; a <strong>+42.8% gain</strong> while holding 25-step open-loop position drift to just <strong>0.0009 m</strong> (sub-millimeter!).
+              </p>
+
+              <h3>Sim-to-Sim Residual Physics Adaptation (-97.5% Drift)</h3>
+              <p>
+                When a Stage 1 Nominal World Model is deployed zero-shot into the Stage 2 High-Fidelity regime (aero drag, 4 substeps, nonlinear tire grip, terrain tilt), open-loop errors compound rapidly: 25-step position drift explodes to <strong>0.6542 m</strong> and 40-step drift hits <strong>3.7314 m</strong>.
+              </p>
+              <p>
+                Instead of retraining from scratch, <code>residual_adapter.py</code> <strong>freezes the Stage 1 base ensemble</strong> <code>f_base</code> and trains a lightweight, zero-initialized residual ensemble <code>f_res</code> on a compact budget of just <strong>12,000 High-Fidelity transitions</strong>:
+              </p>
+              <div class="blog-code-block">f_hi_fi(s_t, a_t) = f_base_frozen(s_t, a_t) + f_res(s_t, a_t)</div>
+              <p>
+                The result? <strong>25-step position drift drops from 0.6542 m to 0.0165 m (-97.5%)</strong>, and <strong>40-step drift plummets from 3.7314 m to 0.0271 m (-99.3%)</strong> &mdash; while peak GPU memory across the entire training run stays at just <strong>285.9 MiB</strong> (3.5% of the RTX 5060&rsquo;s 8 GB VRAM).
+              </p>
+
+              <!-- Evaluation Plots Grid -->
+              <div class="row g-3 mt-2">
+                <div class="col-md-6">
+                  <figure class="blog-figure" style="margin:0;">
+                    <div class="gallery-item" style="aspect-ratio:auto; border:none; border-radius:0;"
+                         data-full-img="assets/img/blogs/realitytransformer/rover_stage2_hifi_comparison.png"
+                         data-caption-title="RoverPusher3D Stage 2 High-Fidelity Drift Reduction (-97.5%)"
+                         data-caption-sub="Comparing Stage 1 Zero-Shot Nominal WM vs. Stage 2 Residual-Adapted WM over a 40-step open-loop rollout horizon at 60 Hz.">
+                      <img src="assets/img/blogs/realitytransformer/rover_stage2_hifi_comparison.png" alt="RoverPusher3D Stage 2 High-Fidelity Position Drift Comparison">
+                      <div class="gallery-zoom-icon"><i class="bx bx-expand"></i></div>
+                    </div>
+                    <figcaption>
+                      <strong>Stage 2 Residual Drift Collapse:</strong> Cuts 25-step open-loop error by <strong>-97.5%</strong> and 40-step error by <strong>-99.3%</strong>.
+                    </figcaption>
+                  </figure>
+                </div>
+                <div class="col-md-6">
+                  <figure class="blog-figure" style="margin:0;">
+                    <div class="gallery-item" style="aspect-ratio:auto; border:none; border-radius:0;"
+                         data-full-img="assets/img/blogs/realitytransformer/rover_stage2_calibration.png"
+                         data-caption-title="Stage 2 Residual Epistemic Uncertainty Calibration (r = 0.59)"
+                         data-caption-sub="Predicted ensemble disagreement correlates strongly (r = 0.59) with actual open-loop state RMSE, driving live color-coded collision warnings in RealityTransformer Studio.">
+                      <img src="assets/img/blogs/realitytransformer/rover_stage2_calibration.png" alt="RoverPusher3D Stage 2 Uncertainty Calibration Scatter Plot">
+                      <div class="gallery-zoom-icon"><i class="bx bx-expand"></i></div>
+                    </div>
+                    <figcaption>
+                      <strong>Calibrated Epistemic Uncertainty (<code>r = 0.59</code>):</strong> Ensemble disagreement reliably predicts when rollout error rises during hard contacts.
+                    </figcaption>
+                  </figure>
+                </div>
+                <div class="col-12">
+                  <figure class="blog-figure" style="margin:0;">
+                    <div class="gallery-item" style="aspect-ratio:auto; border:none; border-radius:0;"
+                         data-full-img="assets/img/blogs/realitytransformer/cartpole_stage1_drift.png"
+                         data-caption-title="CartPole3D Stage 1 Multi-Step Rollout Drift"
+                         data-caption-sub="Sub-millimeter 25-step open-loop position drift (0.0009 m) and 0.0022 m at 40 steps at 60 Hz.">
+                      <img src="assets/img/blogs/realitytransformer/cartpole_stage1_drift.png" alt="CartPole3D Stage 1 Multi-Step Rollout Drift Plot">
+                      <div class="gallery-zoom-icon"><i class="bx bx-expand"></i></div>
+                    </div>
+                    <figcaption>
+                      <strong>CartPole3D Stage 1 Accuracy:</strong> Sub-millimeter open-loop position drift (<code>0.0009 m</code> at 25 steps, <code>0.0022 m</code> at 40 steps).
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+            </section>
+
+            <!-- SECTION 6 -->
+            <section id="sec-renderer" class="blog-prose-section" data-aos="fade-up">
+              <h2><i class="bx bx-sun" style="color:var(--accent-ey);"></i> 6. OpenGL 4.6 Compute Path Tracer, C++ ONNX Ghost &amp; Studio</h2>
+              <p>
+                Once the PyTorch dynamics model is frozen and exported to Opset-17 ONNX, Python steps out of the picture completely. The runtime studio (<code>cpp/rt_inference</code> + <code>cpp/rt_renderer</code>) is 100% native C++20.
+              </p>
+
+              <h3>&lt;1 ms CPU ONNX Inference with Zero GPU Contention</h3>
+              <p>
+                <code>OnnxWorldModelRunner</code> executes the frozen <code>K = 5</code> ensemble via Microsoft ONNX Runtime&rsquo;s <code>CPUExecutionProvider</code> in just <strong>0.194 ms per step</strong> (verified to <code>6.68e-06</code> max floating-point difference against PyTorch). Running inference on CPU is a deliberate systems choice: it leaves <strong>100% of the RTX 5060&rsquo;s 8 GB VRAM and compute queues free for OpenGL 4.6 rendering and Monte Carlo path tracing</strong>.
+              </p>
+
+              <h3>The Live Uncertainty-Tinted World Model &ldquo;Ghost&rdquo;</h3>
+              <p>
+                Inside <code>WorldModelBridge</code>, the studio steps ground-truth Jolt High-Fidelity rigid bodies alongside autoregressive ONNX World Model predictions, rendering the predicted rover and block as a translucent holographic <strong>Ghost overlay</strong> directly in 3D space. Because the ensemble outputs epistemic standard deviation at every step, the ghost&rsquo;s shader tint smoothly shifts:
+              </p>
+              <ul>
+                <li><strong style="color:var(--accent-cyan);">Cyan</strong> &mdash; High confidence, low ensemble disagreement during smooth free-space motion.</li>
+                <li><strong style="color:var(--accent-ey);">Amber</strong> &mdash; Moderate epistemic uncertainty approaching ramps or velocity transitions.</li>
+                <li><strong style="color:#f472b6;">Magenta</strong> &mdash; High epistemic disagreement during complex multi-body rover&ndash;block collisions (as seen at Step 119 in the hero capture!).</li>
+              </ul>
+
+              <h3>GLSL 460 Compute Path Tracer &amp; Dear ImGui Studio</h3>
+              <p>
+                The graphics backend is built on a modern <strong>OpenGL 4.6 Direct State Access (DSA) RHI</strong> featuring:
+              </p>
+              <ul>
+                <li><strong>GLSL 460 Compute Path Tracer:</strong> Surface Area Heuristic (SAH) BVH acceleration structure, <strong>GGX VNDF + Fresnel-albedo lobe importance sampling</strong> (dielectric white-furnace energy conserving), Next Event Estimation (NEE) + Multiple Importance Sampling (MIS), Russian Roulette termination, and an edge-stopping <strong>A-Trous Wavelet Denoiser</strong>.</li>
+                <li><strong>5-Mode Viewport Renderer:</strong> Instant toggling between <code>PathTraced</code>, <code>RasterPBR</code> (Cook-Torrance + wireframe + procedural sky), <code>AlbedoBuffer</code>, <code>NormalBuffer</code>, and <code>BVHHeatmap</code>, feeding an ACES Filmic + sRGB <code>DisplayPass</code> with NaN/Inf sanitization.</li>
+                <li><strong>Dear ImGui Docking Studio:</strong> Dockable panels for <code>World Model Studio</code> (regime toggle, pause/step, re-anchor interval, live drift &amp; epistemic telemetry), <code>Render Controls</code>, <code>Material Editor</code>, and real-time <code>Telemetry</code>.</li>
+              </ul>
+
+              <!-- Path Tracer & Live Renders Grid -->
+              <div class="row g-3 mt-2">
+                <div class="col-md-6">
+                  <figure class="blog-figure" style="margin:0;">
+                    <div class="gallery-item" style="aspect-ratio:16/9; border:none; border-radius:0;"
+                         data-full-img="assets/img/blogs/realitytransformer/phase4_pathtraced_ghost.png"
+                         data-caption-title="Compute Path-Traced + A-Trous Denoised Ghost World Model"
+                         data-caption-sub="GLSL 460 Monte Carlo compute path tracer rendering RoverPusher3D ground truth alongside the translucent cyan World-Model ghost overlay.">
+                      <img src="assets/img/blogs/realitytransformer/phase4_pathtraced_ghost.png" alt="Compute Path-Traced RoverPusher3D with Cyan World-Model Ghost Overlay">
+                      <div class="gallery-zoom-icon"><i class="bx bx-expand"></i></div>
+                    </div>
+                    <figcaption>
+                      <strong>Compute Path-Traced + A-Trous Denoised Ghost:</strong> Monte Carlo lighting with translucent World Model overlay (<code>worldmodel_replay</code>).
+                    </figcaption>
+                  </figure>
+                </div>
+                <div class="col-md-6">
+                  <figure class="blog-figure" style="margin:0;">
+                    <div class="gallery-item" style="aspect-ratio:16/9; border:none; border-radius:0;"
+                         data-full-img="assets/img/blogs/realitytransformer/phase4_live_ghost_raster.png"
+                         data-caption-title="Live Jolt High-Fidelity + C++ ONNX Raster PBR Ghost Overlay"
+                         data-caption-sub="Real-time Cook-Torrance Raster PBR preview executing live Jolt Stage 2 physics and 0.194 ms CPU ONNX inference simultaneously.">
+                      <img src="assets/img/blogs/realitytransformer/phase4_live_ghost_raster.png" alt="Live Jolt High-Fidelity with C++ ONNX Raster PBR Ghost">
+                      <div class="gallery-zoom-icon"><i class="bx bx-expand"></i></div>
+                    </div>
+                    <figcaption>
+                      <strong>Live Jolt Hi-Fi + Raster PBR Preview:</strong> Interactive real-time debugging at <code>0.19 ms/step</code> CPU ONNX inference (<code>worldmodel_live</code>).
+                    </figcaption>
+                  </figure>
+                </div>
+                <div class="col-12">
+                  <figure class="blog-figure" style="margin:0;">
+                    <div class="gallery-item" style="aspect-ratio:16/9; max-height:420px; border:none; border-radius:0; background:#000;"
+                         data-full-img="assets/img/blogs/realitytransformer/phase4_cornell_pathtraced.png"
+                         data-caption-title="Cornell Box Compute Path Tracer + A-Trous Denoiser"
+                         data-caption-sub="GGX VNDF + Fresnel-albedo importance sampling, dielectric glass refraction, metallic reflection, soft area-light NEE shadows, and A-Trous denoising.">
+                      <img src="assets/img/blogs/realitytransformer/phase4_cornell_pathtraced.png" alt="Cornell Box Compute Path Tracer Render" style="object-fit:contain; background:#000;">
+                      <div class="gallery-zoom-icon"><i class="bx bx-expand"></i></div>
+                    </div>
+                    <figcaption>
+                      <strong>Cornell Box Path-Tracing Verification:</strong> Validating GGX VNDF microfacets, dielectric glass refraction, metallic reflections, area-light NEE, and A-Trous edge-stopping denoising.
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+            </section>
+
+            <!-- SECTION 7 -->
+            <section id="sec-benchmarks" class="blog-prose-section" data-aos="fade-up">
+              <h2><i class="bx bx-tachometer" style="color:var(--accent-nvidia);"></i> 7. Verified Benchmarks &amp; Automated Test Matrix</h2>
+              <p>
+                Every phase of RealityTransformer is gated by automated CTest, pytest, GL runtime, and end-to-end contract suites measured directly on my <strong>AMD Ryzen 9 8940HX + NVIDIA RTX 5060 Laptop (8 GB)</strong>:
+              </p>
+
+              <div class="blog-table-wrap">
+                <table class="blog-table">
+                  <thead>
+                    <tr>
+                      <th>Benchmark / Verification Metric</th>
+                      <th>Measured Result</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Headless Simulation Throughput (32 envs, 16 Ryzen threads)</td>
+                      <td><strong>50,397</strong> (<code>CartPole3D</code>) / <strong>57,136</strong> (<code>RoverPusher3D</code>) env-steps/sec</td>
+                    </tr>
+                    <tr>
+                      <td>Peak RTX 5060 VRAM during World Model + SAC Training</td>
+                      <td><strong>285.9 MiB</strong> (3.5% of 8,151 MiB budget)</td>
+                    </tr>
+                    <tr>
+                      <td><code>CartPole3D</code> Stage 1 Return (SAC vs. World-Model MPPI)</td>
+                      <td>SAC <code>164.5</code> vs. <strong style="color:var(--accent-nvidia);">MPPI 234.9 (+42.8%)</strong></td>
+                    </tr>
+                    <tr>
+                      <td><code>CartPole3D</code> Stage 1 Open-Loop Position Drift</td>
+                      <td><strong>0.0009 m</strong> (25 steps) / <strong>0.0022 m</strong> (40 steps)</td>
+                    </tr>
+                    <tr>
+                      <td><code>RoverPusher3D</code> Stage 1 Open-Loop Position Drift</td>
+                      <td><strong>0.00035 m</strong> (25 steps) / <strong>0.00053 m</strong> (40 steps)</td>
+                    </tr>
+                    <tr class="row-highlight">
+                      <td><code>RoverPusher3D</code> Stage 2 Hi-Fi 25-Step Drift (Zero-Shot &rarr; Residual)</td>
+                      <td><code>0.6542 m</code> &rarr; <strong style="color:var(--accent-nvidia);">0.0165 m (-97.5%)</strong></td>
+                    </tr>
+                    <tr class="row-highlight">
+                      <td><code>RoverPusher3D</code> Stage 2 Hi-Fi 40-Step Drift (Zero-Shot &rarr; Residual)</td>
+                      <td><code>3.7314 m</code> &rarr; <strong style="color:var(--accent-nvidia);">0.0271 m (-99.3%)</strong></td>
+                    </tr>
+                    <tr>
+                      <td>C++20 ONNX Runtime Parity &amp; CPU Latency (<code>rover_hifi_wm.onnx</code>)</td>
+                      <td><strong>6.68e-06</strong> max diff, <strong>0.194 ms / step</strong> (<code>0 MiB</code> VRAM)</td>
+                    </tr>
+                    <tr>
+                      <td>Automated Verification Suites (CTest, pytest, M1&ndash;M5 GL &amp; E2E)</td>
+                      <td><strong>100% Passing</strong> (Zero graphics symbols in <code>librt_sim_core.a</code>, 34/34 M4 E2E, 11/11 M5 ImGui E2E, 8/8 Path Tracer GL tests)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- SECTION 8 -->
+            <section id="sec-antigravity" class="blog-prose-section" data-aos="fade-up">
+              <h2><i class="bx bx-bot" style="color:var(--accent-cyan);"></i> 8. Engineering Velocity with Google Antigravity &amp; Gemini 4 Neon</h2>
+              <p>
+                Building a deterministic C++20 physics wrapper, zero-copy Python bindings, probabilistic PyTorch World Models, GPU-batched MPPI, an OpenGL 4.6 compute path tracer, and an ImGui docking studio from scratch on a laptop would traditionally take months of solo engineering. I developed and iterated the entire stack locally using <a href="https://www.linkedin.com/company/google/" target="_blank" rel="noopener noreferrer">Google</a> / <a href="https://www.linkedin.com/company/googledeepmind/" target="_blank" rel="noopener noreferrer">Google DeepMind</a>&rsquo;s <strong>Antigravity</strong> powered by <strong>Gemini 4 Neon</strong>.
+              </p>
+              <p>
+                A huge takeaway from this build is that agentic engineering scales best when paired with <strong>strict systems discipline</strong>:
+              </p>
+              <ul>
+                <li><strong>Canonical Schema on Day 1:</strong> Locking Right-Handed Y-up SI units and positive-hemisphere quaternions in <code>docs/schema/state_action_v1.json</code> prevented silent frame bugs between Jolt, PyTorch, ONNX, and OpenGL.</li>
+                <li><strong>Headless Verification Before Pixels:</strong> Validating determinism tests, zero-copy tensor shapes, ONNX parity fixtures, and rollout drift metrics via CLI before touching viewport rendering kept every iteration fast and mathematically grounded.</li>
+                <li><strong>Contract-Driven Milestones (M1&ndash;M5 &amp; Phases 1&ndash;4):</strong> Breaking the renderer and World Model into isolated CMake targets with explicit automated exit gates ensured every shader pass and physics regime stayed regression-free.</li>
+              </ul>
+            </section>
+
+            <!-- SECTION 9 -->
+            <section id="sec-roadmap" class="blog-prose-section" data-aos="fade-up">
+              <h2><i class="bx bx-rocket" style="color:var(--accent-ey);"></i> 9. Future Roadmap (v1.1 &rarr; v3.0): Bridging NVIDIA Omniverse &amp; MuJoCo</h2>
+              <p>
+                Because <code>rt_sim_core</code> is strictly isolated behind <code>IPhysicsBackend</code> and the zero-dependency <code>SceneSnapshot</code> POD contract, RealityTransformer v1.0 is just the foundation. Next up, I am building a <strong>three-layer cross-engine bridge</strong> uniting <strong>Jolt Physics</strong>, <strong>MuJoCo</strong>, and <strong>NVIDIA Omniverse / Isaac Sim</strong> for advanced robotics and industrial AI workflows:
+              </p>
+
+              <div class="arch-grid" style="margin-top:1.25rem; margin-bottom:1.5rem;">
+                <div class="arch-card">
+                  <div class="arch-icon" style="background:rgba(56, 189, 248, 0.14); color:var(--accent-cyan);">
+                    <i class="bx bx-network-chart"></i>
+                  </div>
+                  <h4>Layer 1: Unified OpenUSD Assets</h4>
+                  <p>
+                    Single source of truth via <code>UsdPhysics</code> + <code>MjcPhysics</code> schemas and NVIDIA&rsquo;s <code>mujoco-usd-converter</code>. Integrating TinyUSDZ / Pixar <code>pxr</code> so the exact same <code>.usd</code> robot loads identically in MuJoCo, Isaac Sim, and RealityTransformer.
+                  </p>
+                </div>
+
+                <div class="arch-card">
+                  <div class="arch-icon">
+                    <i class="bx bx-cog"></i>
+                  </div>
+                  <h4>Layer 2: Native C++20 MuJoCoBackend</h4>
+                  <p>
+                    Linking <code>libmujoco</code> directly behind <code>IPhysicsBackend</code> (sharing one immutable <code>mjModel</code> across Ryzen threads with per-env <code>mjData</code>) for 50k&ndash;100k+ steps/sec articulated contact dynamics and true <strong>Jolt &rarr; MuJoCo cross-solver transfer</strong>, safeguarded by a unit-tested <code>FrameTransform</code> layer (Y-up <code>xyzw</code> &harr; Z-up <code>wxyz</code>).
+                  </p>
+                </div>
+
+                <div class="arch-card">
+                  <div class="arch-icon" style="background:rgba(255, 230, 0, 0.14); color:var(--accent-ey);">
+                    <i class="bx bx-broadcast"></i>
+                  </div>
+                  <h4>Layer 3: Omniverse / Isaac Sim Live Sync</h4>
+                  <p>
+                    Streaming ultra-compact <code>SceneSnapshotV2</code> + <code>GhostBodyPose</code> packets (~2&ndash;4 KB/frame) over POSIX shared memory, gRPC, or USD Live Sync. Keeps heavy Isaac Sim headless or on cloud GPUs while visualizing ground truth + C++ ONNX ghost overlays locally at 60 FPS inside 8 GB VRAM.
+                  </p>
+                </div>
+              </div>
+
+              <h3>Next-Gen World Models &amp; Studio Upgrades</h3>
+              <ul>
+                <li><strong>Recurrent Online System Identification (v1.5):</strong> Adding a GRU / Causal Transformer context encoder over recent transitions <code>(s_{t-L:t}, a_{t-L:t})</code> for zero-shot rapid adaptation under full domain randomization and Jolt &rarr; MuJoCo transfer.</li>
+                <li><strong>Closed-Loop Neural Control in C++ Studio (v1.5):</strong> Live toggling inside <code>WorldModelPanel</code> between Manual Keyboard Drive, ONNX SAC Policy, and C++ MPPI Planning alongside Stage 1 vs. Stage 2 ghosts.</li>
+                <li><strong>DreamerV3 Visual RSSM &amp; Path-Traced Synthetic Data (v2.0):</strong> Closing the loop between <code>rt_renderer</code> and <code>rt_wm</code> with HDRI importance sampling, bindless glTF/USD textures, motion-vector <strong>SVGF</strong> temporal denoising, multi-step 3D Ghost Trajectory Ribbons, and <code>ImPlot</code> live drift telemetry.</li>
+              </ul>
+
+              <!-- Phased Execution Roadmap Table -->
+              <div class="blog-table-wrap">
+                <table class="blog-table">
+                  <thead>
+                    <tr>
+                      <th>Phase</th>
+                      <th>Version</th>
+                      <th>Core Deliverables</th>
+                      <th>Hardware Fit</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Phase 5A</strong></td>
+                      <td><code>v1.2</code></td>
+                      <td>Canonical <code>FrameTransform</code>, <code>SceneSnapshotV2</code> (joints + contacts), <code>ImPlot</code> live telemetry, 3D Ghost Trajectory Ribbons, Windows MSVC CI</td>
+                      <td>100% Local Laptop</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Phase 5B</strong></td>
+                      <td><code>v1.5</code></td>
+                      <td>Native C++20 <code>MuJoCoBackend</code>, Recurrent GRU/Transformer Residual World Model, Closed-Loop C++ ONNX Policy &amp; MPPI in Studio</td>
+                      <td>100% Local Laptop (CPU MuJoCo + RTX 5060)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Phase 6</strong></td>
+                      <td><code>v2.0</code></td>
+                      <td>OpenUSD (<code>TinyUSDZ</code> / <code>pxr</code>) loader, textured HDRI Compute Path Tracer + motion-vector SVGF, synthetic RGB-D exporter, DreamerV3 Visual RSSM</td>
+                      <td>Local Laptop + Optional Cloud GPU</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Phase 7</strong></td>
+                      <td><code>v3.0</code></td>
+                      <td>Bi-directional <strong>NVIDIA Omniverse / Isaac Sim Live Bridge</strong> (shared memory / gRPC / USD Live Sync), Quadruped &amp; 7-DOF Manipulation benchmarks</td>
+                      <td>Local Studio + Headless / Cloud Isaac Sim</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="blog-callout callout-nvidia" style="margin-bottom:0;">
+                <div class="blog-callout-title"><i class="bx bx-code-curly"></i> Stay Tuned &amp; Follow the Repo</div>
+                <p style="margin-bottom:0.85rem; font-size:0.95rem;">
+                  RealityTransformer is actively evolving locally as I polish the codebase and prepare the next wave of MuJoCo &amp; Omniverse integrations. Explore the architecture, benchmarks, and roadmap directly on GitHub:
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                  <a href="https://github.com/gbhanuteja23/RealityTransformer/tree/main" target="_blank" rel="noopener noreferrer" class="btn-modern btn-primary-nvidia" style="padding:0.55rem 1.3rem; font-size:0.9rem;">
+                    <i class="bx bxl-github"></i> <span>Explore RealityTransformer on GitHub</span>
+                  </a>
+                  <a href="index.html#blogs" class="btn-modern btn-outline-glass" style="padding:0.55rem 1.3rem; font-size:0.9rem;">
+                    <i class="bx bx-arrow-back"></i> <span>Back to Portfolio Blogs</span>
+                  </a>
+                </div>
+              </div>
+            </section>
+
+          </div>
+
+        </div>
+      </article>
+
+    </div>
+  </main>
+
+  <!-- ======= Footer ======= -->
+  <footer id="footer">
+    <div class="container footer-inner">
+      <div class="brand-badge" style="width: 40px; height: 40px; font-size: 1.1rem; margin-bottom: 1rem;">GB</div>
+      <h3 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 0.3rem;">G Bhanuteja</h3>
+      <p style="font-size: 0.95rem; color: var(--text-muted); max-width: 520px;">
+        Senior Software Engineer @ EY &nbsp;|&nbsp; NVIDIA GSI Hackathon Finalist &nbsp;|&nbsp; Creator of RealityTransformer
+      </p>
+
+      <div class="footer-social-row">
+        <a href="https://www.linkedin.com/in/g-bhanuteja-b7888a78/" target="_blank" rel="noopener noreferrer" class="social-circle-btn" aria-label="LinkedIn">
+          <i class="bx bxl-linkedin"></i>
+        </a>
+        <a href="https://github.com/gbhanuteja23" target="_blank" rel="noopener noreferrer" class="social-circle-btn" aria-label="GitHub">
+          <i class="bx bxl-github"></i>
+        </a>
+        <a href="https://twitter.com/bhanuteja_g" target="_blank" rel="noopener noreferrer" class="social-circle-btn" aria-label="Twitter">
+          <i class="bx bxl-twitter"></i>
+        </a>
+        <a href="mailto:g.bhanuteja23@gmail.com" class="social-circle-btn" aria-label="Email">
+          <i class="bx bx-envelope"></i>
+        </a>
+      </div>
+
+      <div class="footer-copyright">
+        &copy; 2026 <strong>G Bhanuteja</strong>. All Rights Reserved. Hosted statically on GitHub Pages.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal for High-Res Renders & Evaluation Plots -->
+  <div id="imageModal" class="modal-overlay">
+    <div class="modal-content-box">
+      <button type="button" id="modalCloseBtn" class="modal-close-btn" aria-label="Close modal">&times;</button>
+      <div class="modal-image-wrap">
+        <img id="modalImageDisplay" src="" alt="High resolution preview">
+      </div>
+      <h3 id="modalCaptionDisplay" style="font-size:1.25rem; font-weight:700; margin-bottom:0.35rem; color:var(--text-main);"></h3>
+      <p id="modalSubCaptionDisplay" style="font-size:0.93rem; color:var(--text-muted); margin-bottom:0;"></p>
+    </div>
+  </div>
+
+  <!-- Back to top button -->
+  <a href="#" class="back-to-top" aria-label="Scroll to top"><i class="bx bx-chevron-up"></i></a>
+
+  <!-- Vendor JS Files -->
+  <script src="assets/vendor/jquery/jquery.min.js"></script>
+  <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/vendor/aos/aos.js"></script>
+
+  <!-- Portfolio Main JS File (Lightbox, Mobile Nav, Back-to-Top, AOS) -->
+  <script src="assets/js/main.js"></script>
+
+  <!-- Lightweight Static Reading Progress & TOC Scrollspy -->
+  <script>
+    (function() {
+      'use strict';
+      const progressBar = document.getElementById('readingProgressBar');
+      const tocLinks = document.querySelectorAll('#blogTocList a');
+      const blogSections = document.querySelectorAll('.blog-prose-section[id]');
+
+      function onScroll() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        if (progressBar && docHeight > 0) {
+          progressBar.style.width = Math.min(100, (scrollTop / docHeight) * 100) + '%';
+        }
+
+        const offset = 160;
+        let currentId = '';
+        blogSections.forEach(sec => {
+          if (scrollTop >= sec.offsetTop - offset) {
+            currentId = sec.getAttribute('id');
+          }
+        });
+        if (currentId) {
+          tocLinks.forEach(link => {
+            link.classList.toggle('active', link.getAttribute('href') === '#' + currentId);
+          });
+        }
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+    })();
+  </script>
+
+</body>
+
+</html>

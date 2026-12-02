@@ -184,12 +184,27 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.45rem 0.9rem;
+  padding: 0.45rem 0.85rem;
   font-size: 0.88rem;
   font-weight: 500;
   color: var(--text-muted);
   border-radius: var(--radius-full);
+  white-space: nowrap;
   transition: var(--transition);
+}
+
+@media (max-width: 1220px) and (min-width: 992px) {
+  .nav-container {
+    gap: 0.85rem;
+    padding: 0.45rem 1rem;
+  }
+  .nav-menu {
+    gap: 0.2rem;
+  }
+  .nav-menu li a {
+    padding: 0.4rem 0.62rem;
+    font-size: 0.82rem;
+  }
 }
 
 .nav-menu li a:hover,
@@ -1704,4 +1719,498 @@ section {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 2rem;
+}
+
+/* ==========================================================================
+   Blogs Section (Main Portfolio)
+   ========================================================================== */
+.blogs-section-surface {
+  background: linear-gradient(180deg, rgba(10, 16, 28, 0.72) 0%, rgba(14, 22, 38, 0.85) 100%);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.blog-feature-card {
+  background: linear-gradient(145deg, rgba(16, 26, 44, 0.94) 0%, rgba(10, 16, 28, 0.98) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55), 0 0 36px rgba(56, 189, 248, 0.08);
+  transition: var(--transition);
+  position: relative;
+}
+
+.blog-feature-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-nvidia), var(--accent-indigo));
+  z-index: 2;
+}
+
+.blog-feature-card:hover {
+  border-color: rgba(118, 185, 0, 0.55);
+  transform: translateY(-4px);
+  box-shadow: 0 24px 65px rgba(0, 0, 0, 0.65), 0 0 42px rgba(118, 185, 0, 0.12);
+}
+
+.blog-cover-box {
+  position: relative;
+  height: 100%;
+  min-height: 320px;
+  background: #050810;
+  overflow: hidden;
+}
+
+.blog-cover-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.blog-feature-card:hover .blog-cover-box img {
+  transform: scale(1.04);
+}
+
+.blog-cover-badge {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(8, 12, 21, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: var(--accent-cyan);
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-full);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.blog-card-body {
+  padding: 2.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+}
+
+.blog-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-bottom: 0.85rem;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.blog-meta-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.blog-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin: 1.25rem 0 1.5rem;
+  padding: 0.9rem 1rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.blog-stat-cell strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--accent-nvidia);
+  font-family: 'Outfit', sans-serif;
+}
+
+.blog-stat-cell span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+@media (max-width: 767px) {
+  .blog-stat-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .blog-card-body {
+    padding: 1.5rem;
+  }
+  .blog-cover-box {
+    min-height: 220px;
+  }
+}
+
+/* ==========================================================================
+   Standalone Technical Blog Page Styles
+   ========================================================================== */
+.reading-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0%;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-nvidia), var(--accent-ey));
+  z-index: 1050;
+  transition: width 0.08s linear;
+}
+
+.blog-article-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+
+@media (max-width: 1080px) {
+  .blog-article-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.blog-toc-sidebar {
+  position: sticky;
+  top: 6.5rem;
+  background: var(--bg-card);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1.35rem;
+}
+
+@media (max-width: 1080px) {
+  .blog-toc-sidebar {
+    position: static;
+  }
+}
+
+.blog-toc-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent-cyan);
+  margin-bottom: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.blog-toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.blog-toc-list a {
+  display: block;
+  padding: 0.42rem 0.65rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  border-left: 2px solid transparent;
+  transition: var(--transition);
+}
+
+.blog-toc-list a:hover,
+.blog-toc-list a.active {
+  color: var(--text-main);
+  background: rgba(118, 185, 0, 0.1);
+  border-left-color: var(--accent-nvidia);
+}
+
+.blog-prose-section {
+  background: var(--bg-card);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 2.25rem;
+  margin-bottom: 2rem;
+  scroll-margin-top: 6.5rem;
+}
+
+@media (max-width: 650px) {
+  .blog-prose-section {
+    padding: 1.4rem;
+  }
+}
+
+.blog-prose-section h2 {
+  font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+  font-weight: 800;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--text-main);
+}
+
+.blog-prose-section h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-top: 1.75rem;
+  margin-bottom: 0.7rem;
+  color: var(--text-main);
+}
+
+.blog-prose-section p {
+  font-size: 1rem;
+  color: var(--text-dim);
+  line-height: 1.78;
+  margin-bottom: 1.1rem;
+}
+
+.blog-prose-section ul,
+.blog-prose-section ol {
+  padding-left: 1.35rem;
+  margin-bottom: 1.25rem;
+  color: var(--text-dim);
+}
+
+.blog-prose-section li {
+  margin-bottom: 0.55rem;
+  line-height: 1.7;
+}
+
+.blog-prose-section code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.86em;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  color: var(--accent-cyan);
+  padding: 0.12rem 0.4rem;
+  border-radius: 5px;
+}
+
+.blog-code-block {
+  background: #060a12;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1.2rem 1.35rem;
+  overflow-x: auto;
+  margin: 1.25rem 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: #e2e8f0;
+}
+
+.blog-callout {
+  background: rgba(56, 189, 248, 0.06);
+  border-left: 4px solid var(--accent-cyan);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  padding: 1.2rem 1.45rem;
+  margin: 1.35rem 0;
+}
+
+.blog-callout.callout-nvidia {
+  background: rgba(118, 185, 0, 0.07);
+  border-left-color: var(--accent-nvidia);
+}
+
+.blog-callout.callout-ey {
+  background: rgba(255, 230, 0, 0.06);
+  border-left-color: var(--accent-ey);
+}
+
+.blog-callout-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-cyan);
+  margin-bottom: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.blog-callout.callout-nvidia .blog-callout-title {
+  color: var(--accent-nvidia);
+}
+
+.blog-callout.callout-ey .blog-callout-title {
+  color: var(--accent-ey);
+}
+
+.blog-table-wrap {
+  overflow-x: auto;
+  margin: 1.25rem 0 1.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: rgba(6, 10, 18, 0.72);
+}
+
+.blog-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.blog-table th {
+  text-align: left;
+  padding: 0.9rem 1rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.blog-table td {
+  padding: 0.85rem 1rem;
+  color: var(--text-dim);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  vertical-align: top;
+}
+
+.blog-table tr:last-child td {
+  border-bottom: none;
+}
+
+.blog-table tr.row-highlight {
+  background: rgba(118, 185, 0, 0.08);
+}
+
+.blog-table tr.row-highlight td {
+  color: var(--text-main);
+}
+
+.blog-figure {
+  background: rgba(6, 10, 18, 0.85);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin: 1.5rem 0;
+  transition: var(--transition);
+}
+
+.blog-figure:hover {
+  border-color: var(--border-glow);
+}
+
+.blog-figure img {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: pointer;
+}
+
+.blog-figure figcaption {
+  padding: 0.95rem 1.2rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle);
+  line-height: 1.55;
+}
+
+.blog-figure figcaption strong {
+  color: var(--text-main);
+}
+
+/* Visual Architecture Pipeline Diagram */
+.arch-flow-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin: 1.5rem 0;
+}
+
+.arch-flow-tier {
+  background: rgba(8, 13, 24, 0.92);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1.25rem 1.4rem;
+  position: relative;
+}
+
+.arch-flow-tier.tier-sim {
+  border-left: 4px solid var(--accent-cyan);
+}
+
+.arch-flow-tier.tier-train {
+  border-left: 4px solid var(--accent-nvidia);
+}
+
+.arch-flow-tier.tier-render {
+  border-left: 4px solid var(--accent-indigo);
+}
+
+.arch-flow-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--accent-nvidia);
+  padding: 0.25rem 0;
+}
+
+.blog-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 2.25rem;
+}
+
+@media (max-width: 900px) {
+  .blog-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .blog-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.blog-metric-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1.25rem 1.35rem;
+  transition: var(--transition);
+}
+
+.blog-metric-card:hover {
+  border-color: var(--border-glow);
+  transform: translateY(-2px);
+}
+
+.blog-metric-value {
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-bottom: 0.25rem;
+}
+
+.blog-metric-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.4;
 }
